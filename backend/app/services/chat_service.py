@@ -1,4 +1,5 @@
 from flask import current_app
+from ..config import Config
 from ..utils.llm_interface import gemini_api_with_retry
 
 def generate_chat_response(message, params=None, extracted_text=None, param_sources=None, enquiry_type=None):
@@ -44,7 +45,7 @@ def generate_chat_response(message, params=None, extracted_text=None, param_sour
     )
     
     # Use configured model from app config
-    model = current_app.config.get('GEMINI_MODEL', "gemini-2.5-flash")
+    model = current_app.config.get('GEMINI_MODEL', Config.GEMINI_MODEL)
     
     # Call Gemini API with retry logic
     response = gemini_api_with_retry(model, [system, message])

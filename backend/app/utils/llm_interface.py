@@ -4,6 +4,7 @@ from flask import current_app
 from google import genai
 from google.genai import types
 import logging
+from ..config import Config
 
 logger = logging.getLogger(__name__)
 
@@ -88,7 +89,7 @@ def query_llm(context, query):
         """
     
     # Get response from Gemini with enhanced retry logic
-    model = current_app.config.get('GEMINI_MODEL', "gemini-2.5-flash")  
+    model = current_app.config.get('GEMINI_MODEL', Config.GEMINI_MODEL)
     response = gemini_api_with_retry(model, prompt)
     
     return response.text 

@@ -2,6 +2,7 @@ import os
 import tempfile
 from flask import current_app
 from google.genai import types
+from ..config import Config
 from .llm_interface import gemini_api_with_retry
 
 def process_image_with_gemini(image_content, filename, image_type="ATTACHMENT"):
@@ -35,7 +36,7 @@ def process_image_with_gemini(image_content, filename, image_type="ATTACHMENT"):
     
     try:
         # Process directly from memory - no temp file needed!
-        model = current_app.config.get('GEMINI_MODEL', "gemini-2.5-flash")
+        model = current_app.config.get('GEMINI_MODEL', Config.GEMINI_MODEL)
         response = gemini_api_with_retry(
             model=model,
             contents=[

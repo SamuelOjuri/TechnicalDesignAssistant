@@ -1,7 +1,9 @@
 import os
 from flask import current_app
 from google.genai import types
+from ..config import Config
 from .llm_interface import gemini_api_with_retry
+from .thread_pool import with_app_context
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import List, Dict, Tuple
 import logging
@@ -52,8 +54,7 @@ def process_pdf_with_gemini(pdf_content: bytes, filename: str) -> str:
     prompt = ("Please extract all text content from this PDF document, "
              "including text from tables, diagrams, and charts.")
 
-    # Use more efficient model for individual PDFs
-    model = current_app.config.get('GEMINI_MODEL', "gemini-2.5-flash")
+    model = current_app.config.get('GEMINI_MODEL', Config.GEMINI_MODEL)
     response = gemini_api_with_retry(
         model=model,
         contents=[
@@ -87,8 +88,7 @@ def process_multiple_pdfs_single_call(pdf_files: List[Dict]) -> str:
         "For each document, start with '=== PDF: [filename] ===' header and then provide the extracted content."
     )
     
-    # Use more efficient model for batch processing
-    model = current_app.config.get('GEMINI_MODEL', "gemini-2.5-flash")
+    model = current_app.config.get('GEMINI_MODEL', Config.GEMINI_MODEL)
     response = gemini_api_with_retry(model=model, contents=parts)
     return response.text
 
@@ -104,10 +104,11 @@ def process_pdfs_in_parallel(pdf_files: List[Dict]) -> str:
         logger.info(f"Processed {pdf_file['filename']} in {time.time() - pdf_start:.2f}s")
         return pdf_file['filename'], text
     
+    process_single_pdf = with_app_context(current_app._get_current_object(), _process_single_pdf)
     results = []
     # Increase max_workers for better performance on upgraded infrastructure
     with ThreadPoolExecutor(max_workers=12) as ex:  # Increased from 5 to 12
-        futures = {ex.submit(_process_single_pdf, pdf): pdf for pdf in pdf_files}
+        futures = {ex.submit(process_single_pdf, pdf): pdf for pdf in pdf_files}
         for f in as_completed(futures):
             try:
                 filename, text = f.result()
